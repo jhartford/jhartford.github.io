@@ -6,6 +6,7 @@ on:
       - master
       - main
     paths:
+      - .github/workflows/deploy.yml
       - _bibliography/**
       - _config.yml
       - _data/**
@@ -27,6 +28,7 @@ on:
       - master
       - main
     paths:
+      - .github/workflows/deploy.yml
       - _bibliography/**
       - _config.yml
       - _data/**
@@ -53,7 +55,7 @@ jobs:
     - name: Setup Ruby
       uses: ruby/setup-ruby@v1
       with:
-        ruby-version: '3.0.2'
+        ruby-version: '3.0.7'
         bundler-cache: true
     - name: Install deps
       run: |
