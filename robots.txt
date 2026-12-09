@@ -1,0 +1,4 @@
+User-agent: *
+Disallow:
+
+Sitemap: https://jhartford.github.io/sitemap.xml
