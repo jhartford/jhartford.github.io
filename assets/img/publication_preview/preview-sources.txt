@@ -1,0 +1,12 @@
+Sources for the publication previews added with the 2026 publication refresh:
+
+f-trajectory-balance.jpg — Fawkes & Hartford, ICML 2026, figure 1 (cropped).
+unpaired-multimodal-learning.jpg — Ji et al., MIDL 2026, figure 1 (cropped).
+knowledge-graphs-and-reasoning.jpg — Fawkes et al., arXiv:2606.08816, figure 1 (cropped).
+flow-matching-cell-microscopy.jpg — Jones et al., arXiv:2603.26790, excerpt from figure 1.
+catastrophic-compositional-generation.jpg — Soiffer et al., arXiv:2606.23920, figure 2 (cropped).
+genernib-benchmark.jpg — geneRNIB project documentation, overview illustration, https://genernib-documentation.readthedocs.io/en/latest/index.html.
+sclerostin-mendelian-randomization.jpg — Original qualitative thumbnail based on the paper; not a research figure.
+hidden-sampling-biases.jpg — Original qualitative thumbnail based on the paper; not a research figure.
+proximity-bias-single-cell.jpg — Original qualitative thumbnail based on the paper; not a research figure.
+score-based-interaction-testing.jpg — Original qualitative thumbnail based on the paper; not a research figure.
