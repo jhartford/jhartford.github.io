@@ -1,4 +1,7 @@
 source 'https://rubygems.org'
+
+# Required by jekyll-twitter-plugin on Ruby 4.
+gem 'ostruct'
 group :jekyll_plugins do
     gem 'jekyll'
     gem 'jekyll-archives'

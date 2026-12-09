@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+set -euo pipefail
+deploy_script="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/deploy"
+dir="$(mktemp -d)"
+trap 'rm -rf "$dir"' EXIT
+git init -q --bare "$dir/origin.git"
+git init -q -b master "$dir/source"
+cd "$dir/source"
+git config user.name Tester
+git config user.email tester@example.invalid
+git remote add origin "$dir/origin.git"
+mkdir -p bin "$dir/fakebin"
+cp "$deploy_script" bin/
+echo original-source > source.txt
+git add .
+git commit -qm source
+git switch -qc gh-pages
+git rm -qr bin source.txt
+echo prior-homepage > index.html
+echo duplicate > stale.html
+echo example.test > CNAME
+git add .
+git commit -qm 'previous site'
+git push -q origin gh-pages
+old="$(git rev-parse gh-pages)"
+git switch -q master
+cat > "$dir/fakebin/docker" <<'DOCKER'
+#!/usr/bin/env bash
+set -eu
+[[ "$*" == *'JEKYLL_ENV=production'* && "$*" == *'bundle exec jekyll build'* ]]
+for arg in "$@"; do
+  case "$arg" in -it|-i|-t|--tty|--interactive) exit 90;; esac
+done
+mkdir -p _site
+case "$TEST_MODE" in
+  fail) printf 'partial' > _site/index.html; exit 17 ;;
+  missing) : ;;
+  empty) : > _site/index.html ;;
+  success) echo 'Manchester current, Valence prior' > _site/index.html; echo artifact > _site/.test-artifact ;;
+esac
+DOCKER
+chmod +x "$dir/fakebin/docker"
+export PATH="$dir/fakebin:$PATH"
+for mode in fail missing empty; do
+  mkdir -p _site; echo 'stale valid file' > _site/index.html
+  rc=0
+  TEST_MODE="$mode" bash bin/deploy --publish >"$dir/log" 2>&1 || rc=$?
+  [[ "$rc" -ne 0 && "$(git ls-remote origin refs/heads/gh-pages | cut -f1)" == "$old" ]]
+  [[ "$(cat source.txt)" == original-source && "$(git branch --show-current)" == master ]]
+  echo "PASS: $mode build cannot modify source or remote Pages"
+done
+TEST_MODE=success bash bin/deploy --build-only
+[[ "$(git ls-remote origin refs/heads/gh-pages | cut -f1)" == "$old" && -s _site/index.html ]]
+echo "PASS: build-only generates output without changing remote"
+TEST_MODE=success bash bin/deploy --publish
+new="$(git ls-remote origin refs/heads/gh-pages | cut -f1)"
+[[ "$new" != "$old" && "$(git --git-dir="$dir/origin.git" rev-parse "$new^")" == "$old" ]]
+[[ "$(git --git-dir="$dir/origin.git" show "$new:index.html")" == 'Manchester current, Valence prior' ]]
+[[ "$(git --git-dir="$dir/origin.git" show "$new:CNAME")" == example.test ]]
+git --git-dir="$dir/origin.git" cat-file -e "$new:.test-artifact"
+git --git-dir="$dir/origin.git" cat-file -e "$new:.nojekyll"
+! git --git-dir="$dir/origin.git" cat-file -e "$new:stale.html" 2>/dev/null
+[[ "$(cat source.txt)" == original-source && "$(git branch --show-current)" == master ]]
+echo "PASS: successful build publishes generated files only to disposable local remote"

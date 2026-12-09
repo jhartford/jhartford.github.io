@@ -1,38 +1,42 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-# Run this script to deploy the app to Github Pages
+# Build by default. Only publish when explicitly requested.
+case "${1:---build-only}" in
+  --build-only) publish=false ;;
+  --publish) publish=true ;;
+  *) echo "Usage: $0 [--build-only|--publish]" >&2; exit 2 ;;
+esac
+if (( $# > 1 )); then
+  echo "Usage: $0 [--build-only|--publish]" >&2
+  exit 2
+fi
 
-# Parse cmd arguments
+cd "$(git rev-parse --show-toplevel)"
+rm -rf -- _site
+docker run --rm -e JEKYLL_ENV=production -v "$PWD:/srv/jekyll/" \
+  amirpourmand/al-folio@sha256:5c4851775ffdc210902082d45d7f3b5b65a8464bd86dec5f42b4f9d6c47524e0 \
+  sh -ec 'bundle check || bundle install --jobs 4 --retry 3; bundle exec jekyll build'
+if [[ ! -s _site/index.html ]]; then
+  echo "Build did not produce a nonempty _site/index.html; refusing to publish." >&2
+  exit 1
+fi
+[[ "$publish" == true ]] || exit 0
 
-SRC_BRANCH="master"
-DEPLOY_BRANCH="gh-pages"
+# Start from the current Pages branch and use a normal push, so a concurrent
+# update is not overwritten. Never clear the source checkout.
+git fetch origin refs/heads/gh-pages
+pages_dir="$(mktemp -d)"
+cleanup() {
+  git worktree remove --force "$pages_dir" 2>/dev/null || rmdir "$pages_dir"
+}
+trap cleanup EXIT
+git worktree add --detach "$pages_dir" FETCH_HEAD
+find "$pages_dir" -mindepth 1 -maxdepth 1 \
+  ! -name '.git' ! -name 'CNAME' ! -name '.gitignore' -exec rm -rf -- {} +
+cp -a _site/. "$pages_dir/"
+touch "$pages_dir/.nojekyll"
 
-git branch -D $DEPLOY_BRANCH
-
-git checkout -b $DEPLOY_BRANCH
-
-# Export JEKYLL_ENV=production
-export JEKYLL_ENV=production
-
-# Build site
-docker run --rm -v "$PWD:/srv/jekyll/" -it amirpourmand/al-folio bundle exec jekyll build
-
-# Delete and move files
-find . -maxdepth 1 ! -name '_site' ! -name '.git' ! -name 'CNAME' ! -name '.gitignore' -exec rm -rf {} \;
-mv _site/* .
-rm -R _site/
-
-# Create `.nojekyll` file (bypass GitHub Pages Jekyll processing)
-touch .nojekyll
-
-# Push to DEPLOY_BRANCH
-git add -fA
-git commit --allow-empty -m "$(git log -1 --pretty=%B) [ci skip]"
-[[ ${NO_PUSH} ]] || git push -f -q origin $DEPLOY_BRANCH
-
-# Move back to SRC_BRANCH
-git checkout $SRC_BRANCH
-
-echo "Deployed successfully!"
-
-exit 0
+git -C "$pages_dir" add -fA
+git -C "$pages_dir" commit --allow-empty -m "$(git log -1 --pretty=%B) [ci skip]"
+git -C "$pages_dir" push origin HEAD:refs/heads/gh-pages
