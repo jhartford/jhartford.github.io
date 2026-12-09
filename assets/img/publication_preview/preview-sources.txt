@@ -10,3 +10,4 @@ sclerostin-mendelian-randomization.jpg — Original qualitative thumbnail based 
 hidden-sampling-biases.jpg — Original qualitative thumbnail based on the paper; not a research figure.
 proximity-bias-single-cell.jpg — Original qualitative thumbnail based on the paper; not a research figure.
 score-based-interaction-testing.jpg — Original qualitative thumbnail based on the paper; not a research figure.
+virtual-cells-figure-1.jpg — Figure 1 from Noutahi et al., Virtual Cells: Predict, Explain, Discover (2025), https://arxiv.org/abs/2505.14613v3. CC BY-NC-SA 4.0 (https://creativecommons.org/licenses/by-nc-sa/4.0/). Extracted and resized for this thumbnail.
